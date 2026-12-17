@@ -79,7 +79,7 @@ export function OrderSummaryCard({
           <div className="flex shrink-0 items-center gap-1">
             <Link
               to={APP_ROUTES.COUPONS}
-              className="inline-flex min-h-9 items-center px-2 text-xs font-medium text-[var(--color-ink)] underline underline-offset-2 hover:text-[var(--color-accent)]"
+              className="inline-flex min-h-11 items-center px-2.5 text-xs font-medium text-[var(--color-ink)] underline underline-offset-2 hover:text-[var(--color-accent)]"
             >
               Change
             </Link>
@@ -88,7 +88,7 @@ export function OrderSummaryCard({
                 type="button"
                 aria-label={`Remove coupon ${summary.appliedCoupon.code}`}
                 onClick={onRemoveCoupon}
-                className="inline-flex h-9 w-9 items-center justify-center text-[var(--color-muted)] transition-colors hover:text-[var(--color-accent)]"
+                className="inline-flex h-11 w-11 items-center justify-center text-[var(--color-muted)] transition-colors hover:text-[var(--color-accent)]"
               >
                 <X className="h-4 w-4" aria-hidden="true" />
               </button>

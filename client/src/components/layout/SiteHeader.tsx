@@ -99,14 +99,14 @@ export function SiteHeader({
                   value={searchQuery}
                   onChange={(e) => onSearchChange(e.target.value)}
                   placeholder="Search objects..."
-                  className="h-11 w-full border border-[var(--color-border)] bg-[var(--color-surface)] pl-9 pr-8 text-sm text-[var(--color-ink)] placeholder:text-[var(--color-muted)] focus:border-[var(--color-ink)]"
+                  className="h-11 w-full border border-[var(--color-border)] bg-[var(--color-surface)] pl-9 pr-11 text-sm text-[var(--color-ink)] placeholder:text-[var(--color-muted)] focus:border-[var(--color-ink)]"
                 />
                 {searchQuery.length > 0 ? (
                   <button
                     type="button"
                     onClick={() => onSearchChange('')}
                     aria-label="Clear search"
-                    className="absolute right-1.5 top-1/2 flex h-8 w-8 -translate-y-1/2 items-center justify-center text-[var(--color-muted)] hover:text-[var(--color-ink)]"
+                    className="absolute right-0 top-1/2 flex h-11 w-11 -translate-y-1/2 items-center justify-center text-[var(--color-muted)] hover:text-[var(--color-ink)]"
                   >
                     <X className="h-3.5 w-3.5" aria-hidden="true" />
                   </button>
@@ -173,14 +173,14 @@ export function SiteHeader({
               value={searchQuery}
               onChange={(e) => onSearchChange(e.target.value)}
               placeholder="Search desk essentials, stationery..."
-              className="h-11 w-full border border-[var(--color-border)] bg-[var(--color-surface)] pl-9 pr-9 text-sm text-[var(--color-ink)] placeholder:text-[var(--color-muted)] focus:border-[var(--color-ink)]"
+              className="h-11 w-full border border-[var(--color-border)] bg-[var(--color-surface)] pl-9 pr-11 text-sm text-[var(--color-ink)] placeholder:text-[var(--color-muted)] focus:border-[var(--color-ink)]"
             />
             {searchQuery.length > 0 ? (
               <button
                 type="button"
                 onClick={() => onSearchChange('')}
                 aria-label="Clear search"
-                className="absolute right-1.5 top-1/2 flex h-8 w-8 -translate-y-1/2 items-center justify-center text-[var(--color-muted)] hover:text-[var(--color-ink)]"
+                className="absolute right-0 top-1/2 flex h-11 w-11 -translate-y-1/2 items-center justify-center text-[var(--color-muted)] hover:text-[var(--color-ink)]"
               >
                 <X className="h-4 w-4" aria-hidden="true" />
               </button>

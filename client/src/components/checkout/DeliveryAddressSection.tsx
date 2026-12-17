@@ -63,7 +63,7 @@ export function DeliveryAddressSection({
                 disabled={disabled}
                 aria-pressed={isSelected}
                 onClick={() => onSelectPreset(preset.id)}
-                className={`min-h-9 border px-3 text-xs font-medium transition-colors ${
+                className={`min-h-11 border px-3 text-xs font-medium transition-colors ${
                   isSelected
                     ? 'border-[var(--color-ink)] bg-[var(--color-ink)] text-[var(--color-canvas)]'
                     : 'border-[var(--color-border)] bg-[var(--color-canvas)] text-[var(--color-ink)] hover:border-[var(--color-ink)]'
@@ -78,7 +78,7 @@ export function DeliveryAddressSection({
             disabled={disabled}
             aria-pressed={selectedPresetId === null}
             onClick={onStartNewAddress}
-            className={`min-h-9 border px-3 text-xs font-medium transition-colors ${
+            className={`min-h-11 border px-3 text-xs font-medium transition-colors ${
               selectedPresetId === null
                 ? 'border-[var(--color-ink)] bg-[var(--color-ink)] text-[var(--color-canvas)]'
                 : 'border-[var(--color-border)] bg-[var(--color-canvas)] text-[var(--color-ink)] hover:border-[var(--color-ink)]'

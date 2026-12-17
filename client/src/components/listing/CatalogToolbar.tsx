@@ -61,7 +61,7 @@ export function CatalogToolbar({
               id="catalog-sort"
               value={sort}
               onChange={(e) => onSortChange(e.target.value as SortOption)}
-              className="h-11 border border-[var(--color-border)] bg-[var(--color-surface)] px-3 text-sm text-[var(--color-ink)] focus:border-[var(--color-ink)]"
+              className="min-h-11 border border-[var(--color-border)] bg-[var(--color-surface)] px-3 py-2.5 text-sm text-[var(--color-ink)] focus:border-[var(--color-ink)]"
             >
               <option value="featured">Featured</option>
               <option value="price-asc">Price: Low to High</option>

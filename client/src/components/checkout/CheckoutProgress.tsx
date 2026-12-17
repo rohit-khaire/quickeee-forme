@@ -9,7 +9,7 @@ export function CheckoutProgress() {
         <li>
           <Link
             to={APP_ROUTES.BAG}
-            className="inline-flex min-h-9 items-center hover:text-[var(--color-ink)] hover:underline underline-offset-4"
+            className="inline-flex min-h-11 items-center hover:text-[var(--color-ink)] hover:underline underline-offset-4"
           >
             Bag
           </Link>
@@ -20,7 +20,7 @@ export function CheckoutProgress() {
         <li>
           <span
             aria-current="step"
-            className="inline-flex min-h-9 items-center font-semibold text-[var(--color-ink)] underline decoration-[var(--color-accent)] decoration-2 underline-offset-4"
+            className="inline-flex min-h-11 items-center font-semibold text-[var(--color-ink)] underline decoration-[var(--color-accent)] decoration-2 underline-offset-4"
           >
             Checkout
           </span>
@@ -29,7 +29,7 @@ export function CheckoutProgress() {
           <ChevronRight className="h-3.5 w-3.5" />
         </li>
         <li>
-          <span className="inline-flex min-h-9 items-center">
+          <span className="inline-flex min-h-11 items-center">
             Confirmation
           </span>
         </li>
