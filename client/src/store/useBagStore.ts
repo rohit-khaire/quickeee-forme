@@ -5,11 +5,13 @@ import { PRODUCTS } from '../data/products.ts'
 import { evaluateCoupon, findCouponByCode } from '../services/couponService.ts'
 import { resolveBagLines } from '../services/pricingService.ts'
 import { PersistedBagStateSchema, type BagItem } from '../types/bag.ts'
+import { OrderSnapshotSchema, type OrderSnapshot } from '../types/checkout.ts'
 
 export interface BagState {
   items: BagItem[]
   activeCouponCode: string | null
   couponNotice: string | null
+  lastOrder: OrderSnapshot | null
   addItem: (productId: string, variantId: string, quantity?: number) => void
   updateQuantity: (productId: string, variantId: string, quantity: number) => void
   changeVariant: (
@@ -21,6 +23,8 @@ export interface BagState {
   applyCoupon: (code: string, referenceDate?: Date) => void
   removeCoupon: () => void
   clearCouponNotice: () => void
+  setLastOrder: (order: OrderSnapshot) => void
+  clearLastOrder: () => void
   clearBag: () => void
 }
 
@@ -65,7 +69,9 @@ function reconcileCouponForItems(
   }
 }
 
-const safeStorage = createJSONStorage<Pick<BagState, 'items' | 'activeCouponCode'>>(
+const safeStorage = createJSONStorage<
+  Pick<BagState, 'items' | 'activeCouponCode' | 'lastOrder'>
+>(
   () => ({
     getItem: (name) => {
       try {
@@ -97,6 +103,7 @@ export const useBagStore = create<BagState>()(
       items: [],
       activeCouponCode: null,
       couponNotice: null,
+      lastOrder: null,
 
       addItem: (productId, variantId, quantity = 1) => {
         const safeQty = Math.max(1, Math.min(MAX_ITEM_QUANTITY, Math.trunc(quantity)))
@@ -247,6 +254,15 @@ export const useBagStore = create<BagState>()(
         set({ couponNotice: null })
       },
 
+      setLastOrder: (order) => {
+        const sanitized = OrderSnapshotSchema.parse(order)
+        set({ lastOrder: sanitized })
+      },
+
+      clearLastOrder: () => {
+        set({ lastOrder: null })
+      },
+
       clearBag: () => {
         set({ items: [], activeCouponCode: null, couponNotice: null })
       },
@@ -257,6 +273,7 @@ export const useBagStore = create<BagState>()(
       partialize: (state) => ({
         items: state.items,
         activeCouponCode: state.activeCouponCode,
+        lastOrder: state.lastOrder,
       }),
       merge: (persistedState, currentState) => {
         const parsed = PersistedBagStateSchema.safeParse(persistedState)
@@ -274,6 +291,7 @@ export const useBagStore = create<BagState>()(
           items: parsed.data.items,
           activeCouponCode: reconciled.activeCouponCode,
           couponNotice: null,
+          lastOrder: parsed.data.lastOrder ?? null,
         }
       },
     },
