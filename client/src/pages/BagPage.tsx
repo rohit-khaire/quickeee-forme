@@ -1,4 +1,4 @@
-import { ArrowLeft } from 'lucide-react'
+import { ArrowLeft, Info, X } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import { APP_ROUTES } from '../app/routes.ts'
 import { BagItemCard } from '../components/bag/BagItemCard.tsx'
@@ -14,12 +14,18 @@ import { useBagStore } from '../store/useBagStore.ts'
 
 export function BagPage() {
   const bagItems = useBagStore((state) => state.items)
+  const activeCouponCode = useBagStore((state) => state.activeCouponCode)
+  const couponNotice = useBagStore((state) => state.couponNotice)
   const updateQuantity = useBagStore((state) => state.updateQuantity)
   const changeVariant = useBagStore((state) => state.changeVariant)
   const removeItem = useBagStore((state) => state.removeItem)
+  const removeCoupon = useBagStore((state) => state.removeCoupon)
+  const clearCouponNotice = useBagStore((state) => state.clearCouponNotice)
 
   const lines = resolveBagLines(bagItems, PRODUCTS)
-  const summary = calculateOrderSummary(bagItems, PRODUCTS)
+  const summary = calculateOrderSummary(bagItems, PRODUCTS, {
+    activeCouponCode,
+  })
 
   return (
     <StoreLayout
@@ -51,6 +57,30 @@ export function BagPage() {
           </Link>
         </div>
 
+        {couponNotice ? (
+          <div
+            role="status"
+            aria-live="polite"
+            className="flex items-start justify-between gap-3 border border-[var(--color-accent)] bg-[var(--color-surface)] p-4 text-sm text-[var(--color-ink)]"
+          >
+            <div className="flex items-start gap-2.5">
+              <Info
+                className="mt-0.5 h-4 w-4 shrink-0 text-[var(--color-accent)]"
+                aria-hidden="true"
+              />
+              <p>{couponNotice}</p>
+            </div>
+            <button
+              type="button"
+              aria-label="Dismiss coupon notice"
+              onClick={clearCouponNotice}
+              className="inline-flex h-8 w-8 shrink-0 items-center justify-center text-[var(--color-muted)] hover:text-[var(--color-ink)]"
+            >
+              <X className="h-4 w-4" aria-hidden="true" />
+            </button>
+          </div>
+        ) : null}
+
         {lines.length === 0 ? (
           <EmptyBagState />
         ) : (
@@ -74,7 +104,10 @@ export function BagPage() {
               aria-label="Order summary"
               className="lg:col-span-4 lg:sticky lg:top-24 lg:self-start"
             >
-              <OrderSummaryCard summary={summary} />
+              <OrderSummaryCard
+                summary={summary}
+                onRemoveCoupon={removeCoupon}
+              />
             </aside>
           </div>
         )}

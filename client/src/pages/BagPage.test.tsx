@@ -1,4 +1,4 @@
-import { render, screen, within } from '@testing-library/react'
+import { act, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter, Route, Routes } from 'react-router-dom'
 import { beforeEach, describe, expect, it } from 'vitest'
@@ -166,5 +166,37 @@ describe('BagPage (Screen 02)', () => {
         name: 'Linen-Bound Lay-Flat Notebook (120 GSM)',
       }),
     ).toBeInTheDocument()
+  })
+
+  it('reflects applied coupon discount in Bag summary, supports removing coupon, and notifies when quantity drop invalidates coupon', async () => {
+    const user = userEvent.setup()
+    // frm-dsk-03 = ₹749 (MRP ₹950). Qty 2 = ₹1,498 (< ₹1,499 min for DESK200); Qty 3 = ₹2,247 (>= ₹1,499)
+    useBagStore.getState().addItem('frm-dsk-03', 'raw-brass', 3)
+    useBagStore.getState().applyCoupon('DESK200')
+    renderBagRoute()
+
+    const summaryPanel = screen.getByRole('complementary', { name: 'Order summary' })
+    const summaryScope = within(summaryPanel)
+
+    expect(summaryScope.getByText('DESK200 applied')).toBeInTheDocument()
+    expect(summaryScope.getByText('−₹200')).toBeInTheDocument()
+    expect(summaryScope.getByText('₹2,047')).toBeInTheDocument() // ₹2,247 - ₹200 + Free
+
+    // Reduce quantity from 3 to 2 -> subtotal ₹1,498 < ₹1,499 -> DESK200 invalidated with clear notice
+    await user.click(screen.getByRole('button', { name: /decrease quantity/i }))
+    expect(useBagStore.getState().activeCouponCode).toBeNull()
+    expect(screen.getByRole('status')).toHaveTextContent('Coupon DESK200 was removed')
+    expect(summaryScope.getByText('₹1,498')).toBeInTheDocument()
+
+    // Re-apply FORME100 (min ₹699) and remove it via OrderSummaryCard remove button
+    act(() => {
+      useBagStore.getState().applyCoupon('FORME100')
+    })
+    expect(summaryScope.getByText('FORME100 applied')).toBeInTheDocument()
+    await user.click(
+      summaryScope.getByRole('button', { name: 'Remove coupon FORME100' }),
+    )
+    expect(useBagStore.getState().activeCouponCode).toBeNull()
+    expect(summaryScope.getByText('₹1,498')).toBeInTheDocument()
   })
 })

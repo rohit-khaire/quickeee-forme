@@ -1,10 +1,15 @@
 import { create } from 'zustand'
 import { createJSONStorage, persist } from 'zustand/middleware'
+import { COUPONS } from '../data/coupons.ts'
+import { PRODUCTS } from '../data/products.ts'
+import { evaluateCoupon, findCouponByCode } from '../services/couponService.ts'
+import { resolveBagLines } from '../services/pricingService.ts'
 import { PersistedBagStateSchema, type BagItem } from '../types/bag.ts'
 
 export interface BagState {
   items: BagItem[]
   activeCouponCode: string | null
+  couponNotice: string | null
   addItem: (productId: string, variantId: string, quantity?: number) => void
   updateQuantity: (productId: string, variantId: string, quantity: number) => void
   changeVariant: (
@@ -13,10 +18,52 @@ export interface BagState {
     toVariantId: string,
   ) => void
   removeItem: (productId: string, variantId: string) => void
+  applyCoupon: (code: string, referenceDate?: Date) => void
+  removeCoupon: () => void
+  clearCouponNotice: () => void
   clearBag: () => void
 }
 
 const MAX_ITEM_QUANTITY = 99
+
+function computeSellingSubtotalPaise(items: readonly BagItem[]): number {
+  return resolveBagLines(items, PRODUCTS).reduce(
+    (sum, line) => sum + line.lineSellingPricePaise,
+    0,
+  )
+}
+
+function reconcileCouponForItems(
+  items: readonly BagItem[],
+  activeCouponCode: string | null,
+  referenceDate?: Date,
+): { activeCouponCode: string | null; couponNotice: string | null } {
+  if (!activeCouponCode) {
+    return { activeCouponCode: null, couponNotice: null }
+  }
+
+  const coupon = findCouponByCode(activeCouponCode, COUPONS)
+  if (!coupon) {
+    return {
+      activeCouponCode: null,
+      couponNotice: `Coupon ${activeCouponCode.toUpperCase()} was removed because it is no longer valid.`,
+    }
+  }
+
+  const subtotalPaise = computeSellingSubtotalPaise(items)
+  const evaluation = evaluateCoupon(coupon, subtotalPaise, referenceDate)
+  if (evaluation.eligible) {
+    return { activeCouponCode: coupon.code, couponNotice: null }
+  }
+
+  return {
+    activeCouponCode: null,
+    couponNotice:
+      subtotalPaise <= 0
+        ? `Coupon ${coupon.code} was removed because your bag is empty.`
+        : `Coupon ${coupon.code} was removed: ${evaluation.reason}.`,
+  }
+}
 
 const safeStorage = createJSONStorage<Pick<BagState, 'items' | 'activeCouponCode'>>(
   () => ({
@@ -49,6 +96,7 @@ export const useBagStore = create<BagState>()(
     (set) => ({
       items: [],
       activeCouponCode: null,
+      couponNotice: null,
 
       addItem: (productId, variantId, quantity = 1) => {
         const safeQty = Math.max(1, Math.min(MAX_ITEM_QUANTITY, Math.trunc(quantity)))
@@ -66,11 +114,12 @@ export const useBagStore = create<BagState>()(
                   }
                 : item,
             )
-            return { items: nextItems }
+            return { items: nextItems, couponNotice: null }
           }
 
           return {
             items: [...state.items, { productId, variantId, quantity: safeQty }],
+            couponNotice: null,
           }
         })
       },
@@ -80,13 +129,22 @@ export const useBagStore = create<BagState>()(
           1,
           Math.min(MAX_ITEM_QUANTITY, Math.trunc(quantity)),
         )
-        set((state) => ({
-          items: state.items.map((item) =>
+        set((state) => {
+          const nextItems = state.items.map((item) =>
             item.productId === productId && item.variantId === variantId
               ? { ...item, quantity: clampedQty }
               : item,
-          ),
-        }))
+          )
+          const reconciled = reconcileCouponForItems(
+            nextItems,
+            state.activeCouponCode,
+          )
+          return {
+            items: nextItems,
+            activeCouponCode: reconciled.activeCouponCode,
+            couponNotice: reconciled.couponNotice,
+          }
+        })
       },
 
       changeVariant: (productId, fromVariantId, toVariantId) => {
@@ -108,49 +166,89 @@ export const useBagStore = create<BagState>()(
               item.productId === productId && item.variantId === toVariantId,
           )
 
-          if (targetExists) {
-            const nextItems = state.items
-              .filter(
-                (item) =>
-                  !(
-                    item.productId === productId &&
-                    item.variantId === fromVariantId
-                  ),
-              )
-              .map((item) =>
-                item.productId === productId && item.variantId === toVariantId
-                  ? {
-                      ...item,
-                      quantity: Math.min(
-                        MAX_ITEM_QUANTITY,
-                        item.quantity + sourceItem.quantity,
-                      ),
-                    }
+          const nextItems = targetExists
+            ? state.items
+                .filter(
+                  (item) =>
+                    !(
+                      item.productId === productId &&
+                      item.variantId === fromVariantId
+                    ),
+                )
+                .map((item) =>
+                  item.productId === productId && item.variantId === toVariantId
+                    ? {
+                        ...item,
+                        quantity: Math.min(
+                          MAX_ITEM_QUANTITY,
+                          item.quantity + sourceItem.quantity,
+                        ),
+                      }
+                    : item,
+                )
+            : state.items.map((item) =>
+                item.productId === productId && item.variantId === fromVariantId
+                  ? { ...item, variantId: toVariantId }
                   : item,
               )
-            return { items: nextItems }
-          }
 
+          const reconciled = reconcileCouponForItems(
+            nextItems,
+            state.activeCouponCode,
+          )
           return {
-            items: state.items.map((item) =>
-              item.productId === productId && item.variantId === fromVariantId
-                ? { ...item, variantId: toVariantId }
-                : item,
-            ),
+            items: nextItems,
+            activeCouponCode: reconciled.activeCouponCode,
+            couponNotice: reconciled.couponNotice,
           }
         })
       },
 
       removeItem: (productId, variantId) => {
-        set((state) => ({
-          items: state.items.filter(
+        set((state) => {
+          const nextItems = state.items.filter(
             (item) => !(item.productId === productId && item.variantId === variantId),
-          ),
-        }))
+          )
+          const reconciled = reconcileCouponForItems(
+            nextItems,
+            state.activeCouponCode,
+          )
+          return {
+            items: nextItems,
+            activeCouponCode: reconciled.activeCouponCode,
+            couponNotice: reconciled.couponNotice,
+          }
+        })
+      },
+
+      applyCoupon: (code, referenceDate) => {
+        set((state) => {
+          const coupon = findCouponByCode(code, COUPONS)
+          if (!coupon) {
+            return state
+          }
+          const subtotalPaise = computeSellingSubtotalPaise(state.items)
+          const evaluation = evaluateCoupon(coupon, subtotalPaise, referenceDate)
+          if (!evaluation.eligible) {
+            return state
+          }
+          return {
+            activeCouponCode: coupon.code,
+            couponNotice: null,
+          }
+        })
+      },
+
+      removeCoupon: () => {
+        set({ activeCouponCode: null, couponNotice: null })
+      },
+
+      clearCouponNotice: () => {
+        set({ couponNotice: null })
       },
 
       clearBag: () => {
-        set({ items: [], activeCouponCode: null })
+        set({ items: [], activeCouponCode: null, couponNotice: null })
       },
     }),
     {
@@ -165,10 +263,17 @@ export const useBagStore = create<BagState>()(
         if (!parsed.success) {
           return currentState
         }
+
+        const reconciled = reconcileCouponForItems(
+          parsed.data.items,
+          parsed.data.activeCouponCode,
+        )
+
         return {
           ...currentState,
           items: parsed.data.items,
-          activeCouponCode: parsed.data.activeCouponCode,
+          activeCouponCode: reconciled.activeCouponCode,
+          couponNotice: null,
         }
       },
     },

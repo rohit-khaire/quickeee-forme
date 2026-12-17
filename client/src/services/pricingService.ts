@@ -1,5 +1,8 @@
+import { COUPONS } from '../data/coupons.ts'
 import type { BagItem } from '../types/bag.ts'
 import type { Product, ProductVariant } from '../types/catalog.ts'
+import type { Coupon } from '../types/coupon.ts'
+import { evaluateCoupon, findCouponByCode } from './couponService.ts'
 
 export const FREE_DELIVERY_THRESHOLD_PAISE = 99_900
 export const FREE_DELIVERY_MIN_QUALIFYING_PAISE = 100_000
@@ -20,11 +23,18 @@ export interface OrderSummary {
   totalMrpPaise: number
   sellingSubtotalPaise: number
   productDiscountPaise: number
+  appliedCoupon: Coupon | null
   couponDiscountPaise: number
   deliveryFeePaise: number
   freeDeliveryShortfallPaise: number
   isFreeDeliveryUnlocked: boolean
   finalPayablePaise: number
+}
+
+export interface CalculateOrderSummaryOptions {
+  activeCouponCode?: string | null
+  coupons?: readonly Coupon[]
+  referenceDate?: Date
 }
 
 /**
@@ -98,11 +108,13 @@ export function computeFreeDeliveryShortfallPaise(
 
 /**
  * Centralized order summary calculation using integer paise.
- * Coupon discount remains 0 until Milestone 3 (Coupons).
+ * Evaluates coupon eligibility and delivery threshold strictly on
+ * sellingSubtotalPaise BEFORE coupon discount.
  */
 export function calculateOrderSummary(
   bagItems: readonly BagItem[],
   products: readonly Product[],
+  options?: CalculateOrderSummaryOptions,
 ): OrderSummary {
   const lines = resolveBagLines(bagItems, products)
 
@@ -117,7 +129,26 @@ export function calculateOrderSummary(
   }
 
   const productDiscountPaise = totalMrpPaise - sellingSubtotalPaise
-  const couponDiscountPaise = 0
+
+  let appliedCoupon: Coupon | null = null
+  let couponDiscountPaise = 0
+
+  if (options?.activeCouponCode) {
+    const coupons = options.coupons ?? COUPONS
+    const candidate = findCouponByCode(options.activeCouponCode, coupons)
+    if (candidate) {
+      const evaluation = evaluateCoupon(
+        candidate,
+        sellingSubtotalPaise,
+        options.referenceDate,
+      )
+      if (evaluation.eligible) {
+        appliedCoupon = candidate
+        couponDiscountPaise = evaluation.potentialDiscountPaise
+      }
+    }
+  }
+
   const deliveryFeePaise = computeDeliveryFeePaise(sellingSubtotalPaise)
   const freeDeliveryShortfallPaise =
     computeFreeDeliveryShortfallPaise(sellingSubtotalPaise)
@@ -131,6 +162,7 @@ export function calculateOrderSummary(
     totalMrpPaise,
     sellingSubtotalPaise,
     productDiscountPaise,
+    appliedCoupon,
     couponDiscountPaise,
     deliveryFeePaise,
     freeDeliveryShortfallPaise,

@@ -36,8 +36,11 @@ export function ProductListingPage({
   const [sort, setSort] = useState<SortOption>('featured')
 
   const bagItems = useBagStore((state) => state.items)
+  const activeCouponCode = useBagStore((state) => state.activeCouponCode)
   const addItem = useBagStore((state) => state.addItem)
-  const summary = calculateOrderSummary(bagItems, PRODUCTS)
+  const summary = calculateOrderSummary(bagItems, PRODUCTS, {
+    activeCouponCode,
+  })
 
   const filteredProducts = filterAndSortProducts(PRODUCTS, CATEGORIES, {
     category: activeCategory,
