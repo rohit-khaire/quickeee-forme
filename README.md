@@ -1,6 +1,6 @@
 # FORME. - Quickeee Engineering Assignment
 
-**FORME.** is a responsive, editorial ecommerce storefront covering the five-screen checkout flow (**Product Listing → Bag → Coupons → Checkout & Payment → Order Confirmation**) built for the Quickeee Software Development Intern Engineering Assignment.
+**FORME.** is a premium, responsive ecommerce storefront for desk essentials, stationery, and workspace accessories. It provides product discovery, a persistent bag, coupon validation, dynamic pricing, and a simulated multi-method checkout across five screens (**Product Listing → Bag → Coupons → Checkout & Payment → Order Confirmation**), built for the Quickeee Software Development Intern Engineering Assignment.
 
 ---
 
