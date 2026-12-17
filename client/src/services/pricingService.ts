@@ -1,7 +1,70 @@
+import type { BagItem } from '../types/bag.ts'
+import type { Product, ProductVariant } from '../types/catalog.ts'
+
 export const FREE_DELIVERY_THRESHOLD_PAISE = 99_900
 export const FREE_DELIVERY_MIN_QUALIFYING_PAISE = 100_000
 export const STANDARD_DELIVERY_FEE_PAISE = 4_900
 export const COD_MAX_PAYABLE_EXCLUSIVE_PAISE = 500_000
+
+export interface ResolvedBagLine {
+  product: Product
+  variant: ProductVariant
+  quantity: number
+  lineMrpPaise: number
+  lineSellingPricePaise: number
+  lineProductDiscountPaise: number
+}
+
+export interface OrderSummary {
+  totalQuantity: number
+  totalMrpPaise: number
+  sellingSubtotalPaise: number
+  productDiscountPaise: number
+  couponDiscountPaise: number
+  deliveryFeePaise: number
+  freeDeliveryShortfallPaise: number
+  isFreeDeliveryUnlocked: boolean
+  finalPayablePaise: number
+}
+
+/**
+ * Resolves persisted bag items against the product catalogue, ignoring stale
+ * or invalid product/variant references safely.
+ */
+export function resolveBagLines(
+  bagItems: readonly BagItem[],
+  products: readonly Product[],
+): ResolvedBagLine[] {
+  const productMap = new Map(products.map((product) => [product.id, product]))
+  const lines: ResolvedBagLine[] = []
+
+  for (const item of bagItems) {
+    const product = productMap.get(item.productId)
+    if (!product) {
+      continue
+    }
+
+    const variant = product.variants.find((v) => v.id === item.variantId)
+    if (!variant) {
+      continue
+    }
+
+    const safeQty = Math.max(1, Math.trunc(item.quantity))
+    const lineMrpPaise = product.mrpPaise * safeQty
+    const lineSellingPricePaise = product.sellingPricePaise * safeQty
+
+    lines.push({
+      product,
+      variant,
+      quantity: safeQty,
+      lineMrpPaise,
+      lineSellingPricePaise,
+      lineProductDiscountPaise: lineMrpPaise - lineSellingPricePaise,
+    })
+  }
+
+  return lines
+}
 
 /**
  * Returns delivery fee in integer paise.
@@ -31,4 +94,47 @@ export function computeFreeDeliveryShortfallPaise(
     return 0
   }
   return Math.max(100, FREE_DELIVERY_MIN_QUALIFYING_PAISE - sellingSubtotalPaise)
+}
+
+/**
+ * Centralized order summary calculation using integer paise.
+ * Coupon discount remains 0 until Milestone 3 (Coupons).
+ */
+export function calculateOrderSummary(
+  bagItems: readonly BagItem[],
+  products: readonly Product[],
+): OrderSummary {
+  const lines = resolveBagLines(bagItems, products)
+
+  let totalQuantity = 0
+  let totalMrpPaise = 0
+  let sellingSubtotalPaise = 0
+
+  for (const line of lines) {
+    totalQuantity += line.quantity
+    totalMrpPaise += line.lineMrpPaise
+    sellingSubtotalPaise += line.lineSellingPricePaise
+  }
+
+  const productDiscountPaise = totalMrpPaise - sellingSubtotalPaise
+  const couponDiscountPaise = 0
+  const deliveryFeePaise = computeDeliveryFeePaise(sellingSubtotalPaise)
+  const freeDeliveryShortfallPaise =
+    computeFreeDeliveryShortfallPaise(sellingSubtotalPaise)
+  const isFreeDeliveryUnlocked =
+    sellingSubtotalPaise > FREE_DELIVERY_THRESHOLD_PAISE
+  const finalPayablePaise =
+    sellingSubtotalPaise - couponDiscountPaise + deliveryFeePaise
+
+  return {
+    totalQuantity,
+    totalMrpPaise,
+    sellingSubtotalPaise,
+    productDiscountPaise,
+    couponDiscountPaise,
+    deliveryFeePaise,
+    freeDeliveryShortfallPaise,
+    isFreeDeliveryUnlocked,
+    finalPayablePaise,
+  }
 }

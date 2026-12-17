@@ -7,16 +7,13 @@ import { ProductGrid } from '../components/listing/ProductGrid.tsx'
 import { CATEGORIES } from '../data/categories.ts'
 import { PRODUCTS } from '../data/products.ts'
 import { filterAndSortProducts } from '../services/catalogService.ts'
-import { selectTotalBagQuantity, useBagStore } from '../store/useBagStore.ts'
+import { calculateOrderSummary } from '../services/pricingService.ts'
+import { useBagStore } from '../store/useBagStore.ts'
 import type { CategoryId, SortOption } from '../types/catalog.ts'
 
 interface ProductListingPageProps {
   isLoading?: boolean
 }
-
-const productPriceMap = new Map(
-  PRODUCTS.map((product) => [product.id, product.sellingPricePaise]),
-)
 
 const categoryCounts = PRODUCTS.reduce<Record<CategoryId, number>>(
   (acc, product) => {
@@ -40,12 +37,7 @@ export function ProductListingPage({
 
   const bagItems = useBagStore((state) => state.items)
   const addItem = useBagStore((state) => state.addItem)
-  const totalBagQuantity = useBagStore(selectTotalBagQuantity)
-
-  const bagSubtotalPaise = bagItems.reduce((sum, item) => {
-    const price = productPriceMap.get(item.productId) ?? 0
-    return sum + price * item.quantity
-  }, 0)
+  const summary = calculateOrderSummary(bagItems, PRODUCTS)
 
   const filteredProducts = filterAndSortProducts(PRODUCTS, CATEGORIES, {
     category: activeCategory,
@@ -70,8 +62,8 @@ export function ProductListingPage({
 
   return (
     <StoreLayout
-      bagSubtotalPaise={bagSubtotalPaise}
-      totalBagQuantity={totalBagQuantity}
+      bagSubtotalPaise={summary.sellingSubtotalPaise}
+      totalBagQuantity={summary.totalQuantity}
       categories={CATEGORIES}
       activeCategory={activeCategory}
       onSelectCategory={setActiveCategory}

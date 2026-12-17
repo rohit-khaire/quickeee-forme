@@ -1,27 +1,20 @@
 import { BrowserRouter, Link, Route, Routes } from 'react-router-dom'
 import { StoreLayout } from '../components/layout/StoreLayout.tsx'
 import { PRODUCTS } from '../data/products.ts'
+import { BagPage } from '../pages/BagPage.tsx'
 import { ProductListingPage } from '../pages/ProductListingPage.tsx'
-import { selectTotalBagQuantity, useBagStore } from '../store/useBagStore.ts'
+import { calculateOrderSummary } from '../services/pricingService.ts'
+import { useBagStore } from '../store/useBagStore.ts'
 import { APP_ROUTES } from './routes.ts'
-
-const productPriceMap = new Map(
-  PRODUCTS.map((product) => [product.id, product.sellingPricePaise]),
-)
 
 function MilestonePendingRoute({ screenTitle }: { screenTitle: string }) {
   const bagItems = useBagStore((state) => state.items)
-  const totalBagQuantity = useBagStore(selectTotalBagQuantity)
-
-  const bagSubtotalPaise = bagItems.reduce((sum, item) => {
-    const price = productPriceMap.get(item.productId) ?? 0
-    return sum + price * item.quantity
-  }, 0)
+  const summary = calculateOrderSummary(bagItems, PRODUCTS)
 
   return (
     <StoreLayout
-      bagSubtotalPaise={bagSubtotalPaise}
-      totalBagQuantity={totalBagQuantity}
+      bagSubtotalPaise={summary.sellingSubtotalPaise}
+      totalBagQuantity={summary.totalQuantity}
       showListingControls={false}
     >
       <div className="mx-auto max-w-xl px-4 py-16 text-center sm:px-6">
@@ -30,8 +23,8 @@ function MilestonePendingRoute({ screenTitle }: { screenTitle: string }) {
             {screenTitle}
           </h1>
           <p className="text-sm text-[var(--color-muted)]">
-            Scheduled for the next milestone. Your bag count ({totalBagQuantity})
-            is preserved.
+            Scheduled for the next milestone. Your bag count (
+            {summary.totalQuantity}) is preserved.
           </p>
           <div className="pt-2">
             <Link
@@ -52,10 +45,7 @@ export function App() {
     <BrowserRouter>
       <Routes>
         <Route path={APP_ROUTES.LISTING} element={<ProductListingPage />} />
-        <Route
-          path={APP_ROUTES.BAG}
-          element={<MilestonePendingRoute screenTitle="Shopping Bag" />}
-        />
+        <Route path={APP_ROUTES.BAG} element={<BagPage />} />
         <Route
           path={APP_ROUTES.COUPONS}
           element={<MilestonePendingRoute screenTitle="Coupons" />}

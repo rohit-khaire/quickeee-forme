@@ -7,6 +7,11 @@ export interface BagState {
   activeCouponCode: string | null
   addItem: (productId: string, variantId: string, quantity?: number) => void
   updateQuantity: (productId: string, variantId: string, quantity: number) => void
+  changeVariant: (
+    productId: string,
+    fromVariantId: string,
+    toVariantId: string,
+  ) => void
   removeItem: (productId: string, variantId: string) => void
   clearBag: () => void
 }
@@ -71,20 +76,65 @@ export const useBagStore = create<BagState>()(
       },
 
       updateQuantity: (productId, variantId, quantity) => {
-        const nextQty = Math.trunc(quantity)
+        const clampedQty = Math.max(
+          1,
+          Math.min(MAX_ITEM_QUANTITY, Math.trunc(quantity)),
+        )
+        set((state) => ({
+          items: state.items.map((item) =>
+            item.productId === productId && item.variantId === variantId
+              ? { ...item, quantity: clampedQty }
+              : item,
+          ),
+        }))
+      },
+
+      changeVariant: (productId, fromVariantId, toVariantId) => {
+        if (fromVariantId === toVariantId) {
+          return
+        }
+
         set((state) => {
-          if (nextQty <= 0) {
-            return {
-              items: state.items.filter(
-                (item) => !(item.productId === productId && item.variantId === variantId),
-              ),
-            }
+          const sourceItem = state.items.find(
+            (item) =>
+              item.productId === productId && item.variantId === fromVariantId,
+          )
+          if (!sourceItem) {
+            return state
+          }
+
+          const targetExists = state.items.some(
+            (item) =>
+              item.productId === productId && item.variantId === toVariantId,
+          )
+
+          if (targetExists) {
+            const nextItems = state.items
+              .filter(
+                (item) =>
+                  !(
+                    item.productId === productId &&
+                    item.variantId === fromVariantId
+                  ),
+              )
+              .map((item) =>
+                item.productId === productId && item.variantId === toVariantId
+                  ? {
+                      ...item,
+                      quantity: Math.min(
+                        MAX_ITEM_QUANTITY,
+                        item.quantity + sourceItem.quantity,
+                      ),
+                    }
+                  : item,
+              )
+            return { items: nextItems }
           }
 
           return {
             items: state.items.map((item) =>
-              item.productId === productId && item.variantId === variantId
-                ? { ...item, quantity: Math.min(MAX_ITEM_QUANTITY, nextQty) }
+              item.productId === productId && item.variantId === fromVariantId
+                ? { ...item, variantId: toVariantId }
                 : item,
             ),
           }
