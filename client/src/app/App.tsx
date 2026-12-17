@@ -1,35 +1,49 @@
-import { BrowserRouter, Route, Routes } from 'react-router-dom'
+import { BrowserRouter, Link, Route, Routes } from 'react-router-dom'
+import { StoreLayout } from '../components/layout/StoreLayout.tsx'
+import { PRODUCTS } from '../data/products.ts'
+import { ProductListingPage } from '../pages/ProductListingPage.tsx'
+import { selectTotalBagQuantity, useBagStore } from '../store/useBagStore.ts'
 import { APP_ROUTES } from './routes.ts'
 
-function InitializationShell() {
-  return (
-    <div className="min-h-dvh flex flex-col justify-between bg-[var(--color-canvas)] text-[var(--color-ink)]">
-      <header className="border-b border-[var(--color-border)] px-4 py-4 sm:px-8">
-        <div className="mx-auto max-w-6xl flex items-center justify-between">
-          <span className="text-lg font-semibold tracking-tight">FORME.</span>
-          <span className="text-xs text-[var(--color-muted)]">
-            Initialization Milestone
-          </span>
-        </div>
-      </header>
+const productPriceMap = new Map(
+  PRODUCTS.map((product) => [product.id, product.sellingPricePaise]),
+)
 
-      <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-12 sm:px-8">
-        <div className="max-w-xl space-y-3">
-          <h1 className="text-2xl font-semibold tracking-tight">
-            FORME. Workspace Ready
+function MilestonePendingRoute({ screenTitle }: { screenTitle: string }) {
+  const bagItems = useBagStore((state) => state.items)
+  const totalBagQuantity = useBagStore(selectTotalBagQuantity)
+
+  const bagSubtotalPaise = bagItems.reduce((sum, item) => {
+    const price = productPriceMap.get(item.productId) ?? 0
+    return sum + price * item.quantity
+  }, 0)
+
+  return (
+    <StoreLayout
+      bagSubtotalPaise={bagSubtotalPaise}
+      totalBagQuantity={totalBagQuantity}
+      showListingControls={false}
+    >
+      <div className="mx-auto max-w-xl px-4 py-16 text-center sm:px-6">
+        <div className="space-y-4 border border-[var(--color-border)] bg-[var(--color-surface)] p-8">
+          <h1 className="font-editorial text-2xl font-normal text-[var(--color-ink)]">
+            {screenTitle}
           </h1>
           <p className="text-sm text-[var(--color-muted)]">
-            Core client foundation initialized with React, TypeScript (strict),
-            Vite, Tailwind CSS v4, React Router, Zustand, and Zod. Screens and
-            catalog data are intentionally pending approval.
+            Scheduled for the next milestone. Your bag count ({totalBagQuantity})
+            is preserved.
           </p>
+          <div className="pt-2">
+            <Link
+              to={APP_ROUTES.LISTING}
+              className="inline-flex min-h-11 items-center justify-center bg-[var(--color-ink)] px-5 text-sm font-medium text-[var(--color-canvas)] transition-colors hover:bg-[var(--color-accent)]"
+            >
+              Back to collection
+            </Link>
+          </div>
         </div>
-      </main>
-
-      <footer className="border-t border-[var(--color-border)] px-4 py-4 text-center text-xs text-[var(--color-muted)] sm:px-8">
-        Made with ❤️ by Rohit
-      </footer>
-    </div>
+      </div>
+    </StoreLayout>
   )
 }
 
@@ -37,8 +51,24 @@ export function App() {
   return (
     <BrowserRouter>
       <Routes>
-        <Route path={APP_ROUTES.LISTING} element={<InitializationShell />} />
-        <Route path="*" element={<InitializationShell />} />
+        <Route path={APP_ROUTES.LISTING} element={<ProductListingPage />} />
+        <Route
+          path={APP_ROUTES.BAG}
+          element={<MilestonePendingRoute screenTitle="Shopping Bag" />}
+        />
+        <Route
+          path={APP_ROUTES.COUPONS}
+          element={<MilestonePendingRoute screenTitle="Coupons" />}
+        />
+        <Route
+          path={APP_ROUTES.CHECKOUT}
+          element={<MilestonePendingRoute screenTitle="Checkout & Payment" />}
+        />
+        <Route
+          path={APP_ROUTES.SUCCESS}
+          element={<MilestonePendingRoute screenTitle="Order Confirmation" />}
+        />
+        <Route path="*" element={<ProductListingPage />} />
       </Routes>
     </BrowserRouter>
   )

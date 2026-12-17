@@ -1,18 +1,16 @@
 @import "tailwindcss";
 
-/*
- * FORME. — Initialization Style Entrypoint
- * Design tokens here are initial placeholders pending approval in docs/design-system.md.
- */
 @theme {
-  --color-canvas: #faf9f7;
+  --color-canvas: #f7f5f0;
   --color-surface: #ffffff;
-  --color-ink: #18181b;
-  --color-muted: #52525b;
-  --color-border: #e4e4e7;
-  --color-accent: #18181b;
+  --color-ink: #24231f;
+  --color-accent: #c65d3b;
+  --color-muted: #858176;
+  --color-border: #e7e3da;
+  --color-skeleton: #ede9e0;
 
-  --font-sans: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  --font-sans: "DM Sans", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  --font-serif: "Newsreader", Georgia, "Times New Roman", serif;
 }
 
 @layer base {
@@ -20,8 +18,14 @@
     color: var(--color-ink);
     background-color: var(--color-canvas);
     font-family: var(--font-sans);
+    scroll-behavior: smooth;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
+  }
+
+  body {
+    background-color: var(--color-canvas);
+    color: var(--color-ink);
   }
 
   :focus-visible {
@@ -30,13 +34,24 @@
   }
 }
 
+.font-editorial {
+  font-family: var(--font-serif);
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
 @media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+
   *,
   *::before,
   *::after {
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
-    scroll-behavior: auto !important;
   }
 }
